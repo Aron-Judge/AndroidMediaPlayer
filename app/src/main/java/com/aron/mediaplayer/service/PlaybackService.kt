@@ -209,6 +209,11 @@ class PlaybackService : MediaSessionService() {
         restorePlaybackState()
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        savePlaybackState()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         savePlaybackState()
         playlistJob?.cancel()
@@ -267,17 +272,11 @@ class PlaybackService : MediaSessionService() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         val notification = buildNotification()
 
-        if (isPlaying) {
-            if (!isForeground) {
-                startForeground(NOTIFICATION_ID, notification)
-                isForeground = true
-            } else nm.notify(NOTIFICATION_ID, notification)
+        if (!isForeground) {
+            startForeground(NOTIFICATION_ID, notification)
+            isForeground = true
         } else {
-            if (isForeground) {
-                stopForeground(false)
-                nm.notify(NOTIFICATION_ID, notification)
-                isForeground = false
-            }
+            nm.notify(NOTIFICATION_ID, notification)
         }
     }
 

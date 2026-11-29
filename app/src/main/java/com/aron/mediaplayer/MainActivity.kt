@@ -1,6 +1,7 @@
 package com.aron.mediaplayer
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -45,6 +46,7 @@ import com.aron.mediaplayer.viewmodel.SongsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.*
+import com.aron.mediaplayer.service.PlaybackService
 
 sealed class Screen {
     object Songs : Screen()
@@ -54,10 +56,17 @@ sealed class Screen {
 }
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+        startService(
+            Intent(this, com.aron.mediaplayer.service.PlaybackService::class.java)
+        )
+
+        AppCompatDelegate.setDefaultNightMode(
+            AppCompatDelegate.MODE_NIGHT_YES
+        )
 
         setContent {
             MediaPlayerDarkTheme {

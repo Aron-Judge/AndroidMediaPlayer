@@ -119,7 +119,24 @@ fun MediaPlayerApp() {
         .getPlaylistsNeedingCover(context)
         .collectAsState(initial = emptyList())
 
-    var currentScreen by remember { mutableStateOf<Screen>(Screen.Playlists) }
+    var savedScreen by rememberSaveable {
+        mutableStateOf("playlists")
+    }
+
+    var savedPlaylistId by rememberSaveable {
+        mutableLongStateOf(-1L)
+    }
+
+    var currentScreen by remember(savedScreen, savedPlaylistId) {
+        mutableStateOf(
+            when (savedScreen) {
+                "songs" -> Screen.Songs
+                "nowPlaying" -> Screen.NowPlaying
+                "playlistDetail" -> Screen.PlaylistDetail(savedPlaylistId)
+                else -> Screen.Playlists
+            }
+        )
+    }
     val scope = rememberCoroutineScope()
 
     val isPlaying by nowPlayingViewModel.isPlaying.collectAsState()
@@ -155,7 +172,10 @@ fun MediaPlayerApp() {
                     // Left: Playlists
                     NavigationBarItem(
                         selected = currentScreen is Screen.Playlists,
-                        onClick = { currentScreen = Screen.Playlists },
+                        onClick = {
+                            savedScreen = "playlists"
+                            currentScreen = Screen.Playlists
+                        },
                         label = { Text("Playlists") },
                         icon = { Icon(Icons.Filled.PlaylistPlay, contentDescription = "Playlists") }
                     )
@@ -163,7 +183,10 @@ fun MediaPlayerApp() {
                     // Middle: Now Playing (spinning disc)
                     NavigationBarItem(
                         selected = currentScreen is Screen.NowPlaying,
-                        onClick = { currentScreen = Screen.NowPlaying },
+                        onClick = {
+                            savedScreen = "nowPlaying"
+                            currentScreen = Screen.NowPlaying
+                        },
                         label = { Text("Now Playing") },
                         icon = {
                             if (!currentSong?.artworkUri.isNullOrBlank()) {
@@ -191,7 +214,10 @@ fun MediaPlayerApp() {
                     // Right: Songs
                     NavigationBarItem(
                         selected = currentScreen is Screen.Songs,
-                        onClick = { currentScreen = Screen.Songs },
+                        onClick = {
+                            savedScreen = "songs"
+                            currentScreen = Screen.Songs
+                        },
                         label = { Text("Songs") },
                         icon = { Icon(Icons.Filled.LibraryMusic, contentDescription = "Songs") }
                     )
@@ -211,7 +237,11 @@ fun MediaPlayerApp() {
 
                 Screen.Playlists -> PlaylistListScreen(
                     playlists = playlistsWithCount,
-                    onPlaylistClick = { id -> currentScreen = Screen.PlaylistDetail(id) },
+                    onPlaylistClick = { id ->
+                        savedPlaylistId = id
+                        savedScreen = "playlistDetail"
+                        currentScreen = Screen.PlaylistDetail(id)
+                    },
                     onCreatePlaylist = { name, desc, cover ->
                         scope.launch(Dispatchers.IO) {
                             val newId = db.playlistDao().insertPlaylist(
@@ -223,6 +253,8 @@ fun MediaPlayerApp() {
                             )
                             activeStore.setActivePlaylistId(newId)
                             launch(Dispatchers.Main) {
+                                savedPlaylistId = newId
+                                savedScreen = "playlistDetail"
                                 currentScreen = Screen.PlaylistDetail(newId)
                             }
                         }
@@ -237,14 +269,21 @@ fun MediaPlayerApp() {
                         playlistId = screen.id,
                         viewModel = playlistViewModel,
                         listState = listState,
-                        onBack = { currentScreen = Screen.Playlists }
+                        onBack = {
+                            savedScreen = "playlists"
+                            currentScreen = Screen.Playlists
+                        }
+
                     )
                 }
 
                 Screen.NowPlaying -> {
                     NowPlayingScreen(
                         viewModel = nowPlayingViewModel,
-                        onBack = { currentScreen = Screen.Songs }
+                        onBack = {
+                            savedScreen = "songs"
+                            currentScreen = Screen.Songs
+                        }
                     )
                 }
             }

@@ -143,7 +143,7 @@ class PlaybackService : MediaSessionService() {
                 val mm = item.mediaMetadata
                 _currentSong.value = PlaylistTrack(
                     id = item.mediaId.toLongOrNull() ?: 0L,
-                    playlistId = -1,
+                    playlistId = _currentSong.value?.playlistId ?: -1,
                     uri = item.localConfiguration?.uri?.toString() ?: "",
                     title = mm.title?.toString() ?: "Unknown Title",
                     artist = mm.artist?.toString() ?: "Unknown Artist",
